@@ -8,8 +8,7 @@
     "build": "vitepress build docs && npm run check:links",
     "check:links": "node scripts/check-links.mjs",
     "preview": "vitepress preview docs --host 127.0.0.1",
-    "check": "vue-tsc --noEmit",
-    "font:update": "node scripts/prepare-font.mjs"
+    "check": "vue-tsc --noEmit"
   },
   "dependencies": {
     "markdown-it-mathjax3": "^4.3.2",

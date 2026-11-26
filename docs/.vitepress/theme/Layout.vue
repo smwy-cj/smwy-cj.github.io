@@ -32,6 +32,7 @@ let scrollDirection = 0
 let lastCompression = -1
 const nav = ref<HTMLElement>()
 const indicator = ref<{ x: number; width: number }>()
+const showBackTop = ref(false)
 let navObserver: ResizeObserver | undefined
 const query = ref('')
 const hash = ref('')
@@ -93,6 +94,7 @@ function updateScroll() {
   if (readingProgress.value) {
     readingProgress.value.style.transform = 'scaleX(' + (maxScroll > 0 ? y / maxScroll : 0) + ')'
   }
+  showBackTop.value = y > 420
 }
 function scheduleScroll() {
   if (!scrollFrame) scrollFrame = requestAnimationFrame(updateScroll)
@@ -104,12 +106,26 @@ function sync() {
 }
 function syncPage() {
   lastScrollY = Math.max(0, window.scrollY)
+  showBackTop.value = lastScrollY > 420
   revealHeader()
   sync()
 }
+function scrollToTop() {
+  window.scrollTo({ top: 0, behavior: reducedMotion?.matches ? 'auto' : 'smooth' })
+}
 function alignIndicator() {
   const active = nav.value?.querySelector<HTMLElement>('a[aria-current]')
-  indicator.value = active ? { x: active.offsetLeft, width: active.offsetWidth } : undefined
+  if (!active) {
+    indicator.value = undefined
+    return
+  }
+  const style = getComputedStyle(active)
+  const padL = parseFloat(style.paddingLeft) || 0
+  const padR = parseFloat(style.paddingRight) || 0
+  indicator.value = {
+    x: active.offsetLeft + padL,
+    width: Math.max(0, active.offsetWidth - padL - padR)
+  }
 }
 onMounted(() => {
   narrowHeader = matchMedia('(max-width: 460px)')
@@ -186,6 +202,11 @@ onBeforeUnmount(() => {
     </main>
     <ArticlePage v-else :entry="entry" :locale="locale" />
   </div>
+
+  <button type="button" class="back-to-top" :class="{ 'is-visible': showBackTop }"
+    :aria-label="t.top" :tabindex="showBackTop ? 0 : -1" @click="scrollToTop">
+    <Icon name="down" :size="16" />
+  </button>
 
   <footer class="shell"><div class="foot">
     <span>© {{ new Date().getFullYear() }} {{ locale === 'zh' ? profile.name : profile.handle }}</span>

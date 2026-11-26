@@ -75,10 +75,14 @@ function animateStep(direction: number) {
     current.value += direction
     return
   }
-  const end = direction === 0 ? 0 : -direction * (width || stepWidth(trackElement))
+  const stepDistance = width || stepWidth(trackElement)
+  const end = direction === 0 ? 0 : -direction * stepDistance
+  const duration = direction === 0
+    ? 220
+    : Math.round(420 * Math.min(1, Math.max(0.28, stepDistance > 0 ? Math.abs(end - start) / stepDistance : 1)))
   const run = trackElement.animate(
     [{ transform: `translateX(${start}px)` }, { transform: `translateX(${end}px)` }],
-    { duration: direction === 0 ? 180 : 480, easing: 'cubic-bezier(.25,.7,.35,1)', fill: 'forwards' }
+    { duration, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'forwards' }
   )
   animation = run
   run.onfinish = async () => {
@@ -118,7 +122,13 @@ function move(event: PointerEvent) {
     dragging.value = true
     rail.value?.setPointerCapture(event.pointerId)
   }
-  dragOffset = Math.max(-dragWidth, Math.min(dragWidth, x))
+  const limit = dragWidth * 0.85
+  if (Math.abs(x) <= limit) {
+    dragOffset = x
+  } else {
+    const excess = Math.abs(x) - limit
+    dragOffset = Math.sign(x) * (limit + excess * 0.25)
+  }
   if (!dragFrame) {
     dragFrame = requestAnimationFrame(() => {
       trackElement.style.transform = `translateX(${dragOffset}px)`
@@ -174,7 +184,7 @@ onBeforeUnmount(() => {
           @click.capture="intercept" @dragstart.prevent>
           <div ref="track" class="rail-track">
             <article v-for="{ item, index, position, extra } in slots" :key="position" :inert="extra" :aria-hidden="extra || undefined"
-              :class="['rail-item', { 'project-card': kind === 'projects' }]">
+              :class="['rail-item', { 'project-card': kind === 'projects', 'is-active': moving && !mobile && index === selected, 'is-extra': extra }]">
               <div class="card-top"><span>{{ ordinal(index) }} / {{ total }}</span><time v-if="item.date && kind === 'journal'" :datetime="item.date">{{ dateLabel(item.date, locale, true) }}</time></div>
               <h3><a :href="withBase(item.url)">{{ item.title }}</a></h3>
               <p>{{ item.description }}</p>

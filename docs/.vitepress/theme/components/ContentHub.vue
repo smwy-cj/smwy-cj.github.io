@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { withBase } from 'vitepress'
 import { dateLabel, labels, routes, tagId, tagName, tagUrl, type Locale } from '../site'
 import { entriesFor } from '../entries'
@@ -15,6 +15,9 @@ const tag = ref('all')
 const list = ref(false)
 const limit = ref(30)
 const gallery = ref<HTMLElement>()
+const switcher = ref<HTMLElement>()
+const switcherIndicator = ref<{ x: number; width: number }>()
+let switcherObserver: ResizeObserver | undefined
 const archivePath = computed(() => routes[props.locale].journal)
 const filtered = computed(() => items.value.filter(item => !view.value || tag.value === 'all' || item.tags.some(label => tagId(label) === tag.value)))
 const tagCounts = computed(() => {
@@ -88,13 +91,36 @@ async function showList(value: boolean) {
     card.getAnimations().forEach(animation => animation.cancel())
     const after = card.getBoundingClientRect()
     card.animate([
-      { transform: `translate(${before[index].x - after.x}px, ${before[index].y - after.y}px)`, opacity: .35 },
-      { transform: 'none', opacity: 1 }
-    ], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' })
+      { transform: `translate(${before[index].x - after.x}px, ${before[index].y - after.y}px)` },
+      { transform: 'none' }
+    ], { duration: 380, easing: 'cubic-bezier(.22,1,.36,1)' })
   })
 }
-onMounted(() => { sync(); window.addEventListener('popstate', sync) })
-onUnmounted(() => window.removeEventListener('popstate', sync))
+function alignSwitcher() {
+  const active = switcher.value?.querySelector<HTMLElement>('[aria-current], [aria-pressed="true"]')
+  switcherIndicator.value = active ? { x: active.offsetLeft, width: active.offsetWidth } : undefined
+}
+function observeSwitcher() {
+  switcherObserver?.disconnect()
+  if (!switcher.value) return
+  switcherObserver = new ResizeObserver(alignSwitcher)
+  switcherObserver.observe(switcher.value)
+  switcher.value.querySelectorAll('a, button').forEach(el => switcherObserver?.observe(el))
+}
+watch([() => props.kind, () => props.locale, view, list], () => {
+  observeSwitcher()
+  alignSwitcher()
+}, { flush: 'post' })
+onMounted(() => {
+  sync()
+  window.addEventListener('popstate', sync)
+  alignSwitcher()
+  observeSwitcher()
+})
+onUnmounted(() => {
+  window.removeEventListener('popstate', sync)
+  switcherObserver?.disconnect()
+})
 </script>
 
 <template>
@@ -107,9 +133,11 @@ onUnmounted(() => window.removeEventListener('popstate', sync))
 
     <template v-if="isWriting">
       <div class="toolbar">
-        <div class="switcher">
+        <div ref="switcher" class="switcher" :class="{ 'has-indicator': switcherIndicator }">
           <a class="vp-raw" :href="archiveHref(false)" :aria-current="!view ? 'true' : undefined" @click="filter($event, false)">{{ t.latest }}</a>
           <a class="vp-raw" :href="archiveHref(true)" :aria-current="view ? 'true' : undefined" @click="filter($event, true)">{{ t.tags }}</a>
+          <span v-if="switcherIndicator" class="switcher-indicator" aria-hidden="true"
+            :style="{ transform: `translateX(${switcherIndicator.x}px)`, width: `${switcherIndicator.width}px` }"></span>
         </div>
         <span role="status">{{ filtered.length }} {{ t.entries }} / {{ tagCounts.length }} {{ t.topicCount }}</span>
       </div>
@@ -131,7 +159,11 @@ onUnmounted(() => window.removeEventListener('popstate', sync))
                   <a v-for="label in entry.tags" :key="label" class="vp-raw" :href="archiveHref(true, label)" @click="filter($event, true, label)">{{ tagName(label, locale) }}</a>
                 </div>
               </div>
-              <div class="archive-date"><time v-if="entry.date" :datetime="entry.date">{{ dateLabel(entry.date, locale) }}</time><span>{{ entry.readingTime }} {{ t.minutes }}</span></div>
+              <div class="archive-date">
+                <time v-if="entry.date" :datetime="entry.date">{{ dateLabel(entry.date, locale) }}</time>
+                <span>{{ entry.readingTime }} {{ t.minutes }}</span>
+                <Icon name="diagonal" :size="13" class="archive-arrow" />
+              </div>
             </article>
           </div>
         </section>
@@ -142,9 +174,11 @@ onUnmounted(() => window.removeEventListener('popstate', sync))
     <template v-else>
       <div class="toolbar gallery-toolbar">
         <span>{{ items.length }} {{ t.works }}</span>
-        <div class="switcher">
+        <div ref="switcher" class="switcher" :class="{ 'has-indicator': switcherIndicator }">
           <button :aria-pressed="!list" @click="showList(false)">{{ t.gallery }}</button>
           <button :aria-pressed="list" @click="showList(true)">{{ t.list }}</button>
+          <span v-if="switcherIndicator" class="switcher-indicator" aria-hidden="true"
+            :style="{ transform: `translateX(${switcherIndicator.x}px)`, width: `${switcherIndicator.width}px` }"></span>
         </div>
       </div>
       <p v-if="!items.length" class="empty">{{ t.empty }}</p>

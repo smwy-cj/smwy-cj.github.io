@@ -7,8 +7,27 @@ const props = defineProps<{ headings: OutlineHeading[]; pageKey: string }>()
 const { lang } = useData()
 const expanded = ref(new Set<string>())
 const active = ref('')
+const navEl = ref<HTMLElement>()
+const tocIndicator = ref<{ top: number; height: number }>()
+let tocObserver: ResizeObserver | undefined
 let frame = 0
 let mounted = false
+function alignTocIndicator() {
+  const nav = navEl.value
+  if (!nav) return
+  const current = nav.querySelector<HTMLElement>('a[aria-current]')
+  if (!current) {
+    tocIndicator.value = undefined
+    return
+  }
+  const navRect = nav.getBoundingClientRect()
+  const rect = current.getBoundingClientRect()
+  if (!rect.height) {
+    tocIndicator.value = undefined
+    return
+  }
+  tocIndicator.value = { top: rect.top - navRect.top, height: rect.height }
+}
 function expand(slug: string) { expanded.value.add(slug) }
 function toggle(slug: string) {
   if (expanded.value.has(slug)) expanded.value.delete(slug)
@@ -48,17 +67,24 @@ watch(() => props.pageKey, async () => {
   expanded.value = new Set()
   active.value = ''
   await nextTick()
-  if (mounted) { updateActive(); revealHash() }
+  if (mounted) { updateActive(); revealHash(); alignTocIndicator() }
 })
+watch([active, () => expanded.value.size], alignTocIndicator, { flush: 'post' })
 onMounted(() => {
   mounted = true
   updateActive()
   revealHash()
+  alignTocIndicator()
+  if (navEl.value) {
+    tocObserver = new ResizeObserver(alignTocIndicator)
+    tocObserver.observe(navEl.value)
+  }
   window.addEventListener('hashchange', revealHash)
   window.addEventListener('scroll', onScroll, { passive: true })
 })
 onUnmounted(() => {
   mounted = false
+  tocObserver?.disconnect()
   cancelAnimationFrame(frame)
   window.removeEventListener('hashchange', revealHash)
   window.removeEventListener('scroll', onScroll)
@@ -66,7 +92,10 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <nav class="article-outline" :aria-label="labels[lang === 'en' ? 'en' : 'zh'].toc">
+  <nav ref="navEl" class="article-outline" :class="{ 'has-indicator': !!tocIndicator }"
+    :aria-label="labels[lang === 'en' ? 'en' : 'zh'].toc" @transitionend="alignTocIndicator">
+    <span v-if="tocIndicator" class="toc-indicator" aria-hidden="true"
+      :style="{ transform: `translateY(${tocIndicator.top}px)`, height: `${tocIndicator.height}px` }"></span>
     <OutlineBranch :headings="headings" :expanded="expanded" :active="active" :english="lang === 'en'" @toggle="toggle" @select="select" />
   </nav>
 </template>

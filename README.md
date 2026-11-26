@@ -17,7 +17,7 @@
 | 关于 | 个人介绍、技术方向、兴趣与联系方式 |
 | 双语 | 中文与英文界面、对应文章切换；缺少英文版本时提供中文原文入口 |
 
-首页以浅青绿色渐变向下过渡到白色，卡片保持黑白层次。轮播底栏使用固定长度的位置条和数字计数，数量增加时不会堆叠分页横线。窄屏显示单张卡片；系统开启“减少动态效果”时会简化动画。
+当前站点采用纯粹的黑白灰极简风格；卡片保持锐利线条边框与克制的反色交互。轮播底栏使用固定长度的位置条和数字计数，数量增加时不会堆叠分页横线。窄屏显示单张卡片；系统开启“减少动态效果”时会简化动画。
 
 当前站点提供静态内容阅读，没有接入评论、全文搜索或账号系统。
 
@@ -71,7 +71,7 @@ docs/
         ├── styles.css          # 字体、颜色、布局和动效
         └── components/         # 首页、轮播、内容索引及正文组件
 templates/                      # 文章和项目模板，不参与页面构建
-scripts/                        # 链接检查、字体维护脚本
+scripts/                        # 链接检查脚本
 .github/workflows/deploy.yml    # 检查、构建和部署流程
 ```
 
@@ -194,11 +194,11 @@ $$
 | 导航名称与页脚署名 | `docs/.vitepress/theme/Layout.vue`，当前使用作者姓名或账号 |
 | 头像 | 图片放到 `docs/public/images/`，修改 `profile.avatar`；导航、首页和关于页共用 |
 | 关于页结构与文案引用 | `docs/.vitepress/theme/components/About.vue` |
-| 渐变背景、字体、卡片和响应式布局 | `docs/.vitepress/theme/styles.css` |
+| 主题配色、字体、卡片和响应式布局 | `docs/.vitepress/theme/styles.css` |
 | 浏览器图标 | `docs/public/plush-icon-32.png`、`plush-icon-180.png`，引用在 `config.ts` |
 | 站点域名、路径、语言和 Markdown 配置 | `docs/.vitepress/config.ts` |
 
-当前排版使用系统字体栈；仓库保留的宋体子集及 `npm run font:update` 属于可选资源，当前样式未启用该字体。字体授权见 `docs/public/fonts/OFL.txt`。
+当前排版使用系统字体栈。
 
 ## GitHub Pages 部署
 

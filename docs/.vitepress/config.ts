@@ -62,12 +62,12 @@ export default defineConfig({
       name: 'weiyun-light',
       colors: {
         ...vitesseLight.colors,
-        'editor.background': '#F6F8F7',
-        'editor.foreground': '#2D3C36'
+        'editor.background': '#F7F7F7',
+        'editor.foreground': '#222222'
       },
       tokenColors: [
         ...(vitesseLight.tokenColors || []),
-        { scope: ['comment', 'punctuation.definition.comment'], settings: { foreground: '#66776F' } }
+        { scope: ['comment', 'punctuation.definition.comment'], settings: { foreground: '#737373' } }
       ]
     },
     lineNumbers: true
