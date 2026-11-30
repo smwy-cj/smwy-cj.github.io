@@ -6,6 +6,7 @@ category: Web development
 tags: [Vue 3, VitePress, 交互设计]
 displayOrder: 10
 source: https://github.com/smwy-cj/smwy-cj.github.io
+translationKey: personal-blog
 ---
 
 ## Why I built it

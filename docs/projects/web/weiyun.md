@@ -6,6 +6,7 @@ category: Web 开发
 tags: [Vue 3, VitePress, Github Actions, Github Pages, TypeScript]
 displayOrder: 10
 source: https://github.com/smwy-cj/smwy-cj.github.io
+translationKey: personal-blog
 ---
 
 <script setup>
